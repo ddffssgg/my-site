@@ -6,8 +6,12 @@ import streamlit as st
 # 색 이름: 화면에 칠할 색
 COLORS = {"빨강": "#F87171", "파랑": "#60A5FA", "초록": "#4ADE80", "노랑": "#FACC15"}
 
-# 제목: 다른 앱과 같은 모양의 간판
-st.html("""
+playing = time.time() < st.session_state.get("br_end", 0)  # 지금 게임 중인지
+
+if playing:  # 게임 중에는 제목을 작게 줄여서 답 버튼이 바로 보이게 합니다
+    st.html('<div style="color:#FB923C; font-size:22px; font-weight:800;">🧠 딱 10분 두뇌 게임</div>')
+else:  # 제목: 다른 앱과 같은 모양의 간판
+    st.html("""
 <div style="border:3px solid #FB923C; border-radius:24px; padding:22px 20px; text-align:center;
             background:linear-gradient(135deg, #3B2417, #292524); box-shadow:0 0 24px #FB923C55;">
   <div style="font-size:34px;">🧠</div>
@@ -122,13 +126,14 @@ if "br_end" not in st.session_state:  # 아직 시작하기 전
     start_form("시작")
 
 elif time.time() < st.session_state.br_end:  # 게임 중
-    clock()
+    clock_place = st.container()  # 시계 자리만 먼저 잡아 두고, 답 버튼부터 그립니다
     question = st.session_state.br_question
     with st.container(border=True):
         st.caption(question["kind"])
         st.write(question["ask"])
-        st.html(f'<div style="text-align:center; font-size:52px; font-weight:800; color:{question["color"]};">'
+        st.html(f'<div style="text-align:center; font-size:44px; font-weight:800; color:{question["color"]};">'
                 f'{question["show"]}</div>')
+        st.caption("👇 아래에서 정답을 골라 누르세요")
         for column, choice in zip(st.columns(4), question["choices"]):
             column.button(choice, key=f"br_{st.session_state.br_number}_{choice}", width="stretch",
                           on_click=choose, args=(choice,))
@@ -136,6 +141,8 @@ elif time.time() < st.session_state.br_end:  # 게임 중
     log = st.session_state.br_log
     st.write(f"맞힌 문제 **{sum(right for _, right in log)}개** / 푼 문제 {len(log)}개")
     st.button("그만하기", on_click=stop)
+    with clock_place:
+        clock()
 
 else:  # 시간이 끝났을 때
     log = st.session_state.br_log
